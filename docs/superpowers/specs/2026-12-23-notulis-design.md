@@ -109,7 +109,7 @@ Deteksi earphone otomatis tidak dibuat: speaker Bluetooth dan headset Bluetooth 
 - Rekaman tetap bisa dipulihkan kalau program atau Mac mati di tengah meeting.
 - Rekaman lossless tidak pernah dihapus otomatis.
 - Izin yang kurang, disk yang tidak cukup, atau perangkat audio yang gagal dibuka menghentikan program di awal dengan pesan jelas.
-- Kalau sebuah track terus sunyi saat merekam, program memberi peringatan. Core Audio tap tanpa izin menghasilkan nol tanpa error, jadi tap diperiksa di awal dan saat lama hening dengan nada 1 kHz pada -100 dBFS yang tidak terdengar.
+- Kalau sebuah track terus sunyi saat merekam, program memberi peringatan. Untuk mic batasnya 5 detik, atau 30 detik kalau mic terbukti memotong hening (headset dengan peredam bising). Core Audio tap tanpa izin menghasilkan nol tanpa error, jadi tap diperiksa di awal dan saat lama hening dengan nada 1 kHz pada -100 dBFS yang tidak terdengar.
 - Perpindahan perangkat audio di tengah meeting (misalnya earphone dicabut) tidak boleh menghentikan rekaman diam-diam.
 - Mac dicegah tidur karena idle selama merekam dan memproses.
 

@@ -123,6 +123,30 @@ final class SumberTiruan: SumberAudio {
     try a.jalan(r, s, 6, mic: 0)
     #expect(a.kabar.count == 1); #expect(a.kabar[0].contains("PERINGATAN: mic")); #expect(r.level.micSunyi > 5)
   }
+  @Test func `headset yang memotong hening tidak diperingatkan saat pemakai diam sebentar`() throws {
+    let a = try Alat(), s = SumberTiruan("Headset"), r = try a.sesi(s)
+    for _ in 0..<3 { try a.jalan(r, s, 2); try a.jalan(r, s, 9, mic: 0) }
+    #expect(a.kabar.count == 1)   // hanya jeda pertama: sifat headset belum diketahui
+  }
+  @Test func `headset yang memotong hening tetap diperingatkan kalau sunyi 30 detik`() throws {
+    let a = try Alat(), s = SumberTiruan("Headset"), r = try a.sesi(s)
+    try a.jalan(r, s, 1); try a.jalan(r, s, 2, mic: 0); try a.jalan(r, s, 1); try a.jalan(r, s, 29, mic: 0)
+    #expect(a.kabar.isEmpty)
+    try a.jalan(r, s, 2, mic: 0)
+    #expect(a.kabar.count == 1); #expect(a.kabar[0].contains("PERINGATAN: mic (Headset)")); #expect(a.kabar[0].contains("memotong hening"))
+  }
+  @Test func `mic yang baru menyala setelah nol di awal tetap diperingatkan setelah 5 detik`() throws {
+    let a = try Alat(), s = SumberTiruan(), r = try a.sesi(s)
+    try a.jalan(r, s, 2, mic: 0); try a.jalan(r, s, 1); try a.jalan(r, s, 6, mic: 0)
+    #expect(a.kabar.count == 1)
+  }
+  @Test func `sifat headset lama tidak terbawa ke mic baru`() throws {
+    let a = try Alat(), s = SumberTiruan("Headset"), baru = SumberTiruan("Mic Mac"), r = try a.sesi(s)
+    try a.jalan(r, s, 1); try a.jalan(r, s, 2, mic: 0); try a.jalan(r, s, 1)
+    s.sambungUlang = "mic berganti"; a.berikut = [baru]; try a.jalan(r, s, 0.2)
+    try a.jalan(r, baru, 1); try a.jalan(r, baru, 6, mic: 0)
+    #expect(a.kabar.contains { $0.contains("PERINGATAN: mic (Mic Mac)") })
+  }
   @Test func `sistem hening tetapi tap hidup bukan peringatan`() throws {
     let a = try Alat(), s = SumberTiruan(), r = try a.sesi(s)
     try a.jalan(r, s, 65, sistem: 0)
@@ -160,6 +184,11 @@ final class SumberTiruan: SumberAudio {
     #expect(k.sistem.sunyi.count == 1); #expect(abs(k.sistem.sunyi[0].akhir - 12) < 0.11)
     #expect(k.mic.sunyi.count == 1); #expect(abs(k.mic.sunyi[0].mulai - 20) < 0.11); #expect(abs(k.mic.sunyi[0].durasi - 3) < 0.11)
     #expect(k.laporan(mode: .speaker).contains("tidak ditutup normal"))
+  }
+  @Test func `sunyi yang sangat sering diringkas dengan jumlah dan yang terpanjang`() {
+    var k = Kesehatan(); k.mic.sunyi = (0..<8).map { Rentang(Double($0) * 20, Double($0) * 20 + ($0 == 4 ? 9 : 2)) }
+    let l = k.laporan(mode: .earphone)
+    #expect(l.contains("8 kali, total 00:00:23, terpanjang 9 detik di 00:01:20")); #expect(l.contains("memotong hening"))
   }
   @Test func `pergeseran yang disuntikkan terukur`() throws {
     // Keterlambatan 40 ms yang melebar 1 ms tiap 10 detik.

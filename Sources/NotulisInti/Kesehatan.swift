@@ -46,13 +46,17 @@ public struct Kesehatan: Sendable {
 
   public func laporan(mode: Mode) -> String {
     func daftar(_ r: [Rentang]) -> String {
-      r.isEmpty ? "tidak ada" : r.prefix(5).map { "\(waktu($0.mulai))–\(waktu($0.akhir))" }.joined(separator: ", ") + (r.count > 5 ? ", dan \(r.count - 5) lagi" : "")
+      guard r.count > 5, let p = r.max(by: { $0.durasi < $1.durasi }) else {
+        return r.isEmpty ? "tidak ada" : r.map { "\(waktu($0.mulai))–\(waktu($0.akhir))" }.joined(separator: ", ")
+      }
+      return "\(r.count) kali, total \(waktu(r.reduce(0) { $0 + $1.durasi })), terpanjang \(Int(p.durasi.rounded())) detik di \(waktu(p.mulai))"
     }
     var b = ["Kesehatan rekaman"]
     for (nama, t) in [("Audio sistem", sistem), ("Mic", mic)] {
       b.append("  \(nama): \(waktu(t.durasi)), bersuara \(waktu(t.bersuara)), puncak \(Int(t.puncak)) dBFS, sunyi total: \(daftar(t.sunyi))")
       if t.puncak <= -90 { b.append("  PERINGATAN: \(nama.lowercased()) tidak berisi suara sama sekali.") }
     }
+    if mic.sunyi.count > 5 { b.append("    Mic sering sunyi total. Ini wajar untuk headset yang memotong hening, tetapi awal kata bisa ikut terpotong.") }
     let h = hilang.reduce(0) { $0 + $1.durasi }
     b.append("  Bagian hilang: " + (hilang.isEmpty ? "tidak ada" : String(format: "%d kali, total %.1f detik", hilang.count, h)))
     for x in hilang.prefix(10) { b.append(String(format: "    [%@] %.1f detik: %@", waktu(x.detik), x.durasi, x.alasan)) }

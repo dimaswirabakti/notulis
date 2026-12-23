@@ -1,12 +1,12 @@
 # Perkembangan Notulis
 
-Terakhir diperbarui: 2026-12-23. Perilaku yang dituju ada di [dokumen desain](superpowers/specs/2026-12-23-notulis-design.md).
+Terakhir diperbarui: 2026-12-24. Perilaku yang dituju ada di [dokumen desain](superpowers/specs/2026-12-23-notulis-design.md).
 
 Tanda: **[nyata]** diuji di perangkat asli, **[simulasi]** hanya diuji dengan data buatan, **[asumsi]** belum diuji.
 
 ## Status
 
-MVP v0.1.0 selesai dan lolos uji simulasi. **Belum pernah dipakai di meeting sungguhan**, dan perekam versi produk belum pernah dijalankan dengan mic menyala.
+MVP v0.1.0 selesai dan lolos uji simulasi. Sudah dipakai di dua panggilan Discord sungguhan (29 detik dan 11 menit) dengan headset Bluetooth: perekamannya berhasil, tetapi **transkrip obrolan campuran Bali dan bahasa gaul belum bisa diandalkan**.
 
 ## Selesai
 
@@ -20,6 +20,8 @@ MVP v0.1.0 selesai dan lolos uji simulasi. **Belum pernah dipakai di meeting sun
 - Alur `start` → Ctrl+C → transkrip di kedua mode, dari program terpasang. **[nyata, 7 detik, tanpa mic]**
 - Pemulihan: file terpotong di tengah frame, bagian terputus, `rekaman.json` rusak, dan `process` yang dihentikan paksa lalu diulang. **[simulasi]**
 - Laporan kesehatan disimpan sebagai `kesehatan.txt` sebelum transkripsi dimulai. **[nyata, 7 detik, tanpa mic]**
+- Perekam produk dengan mic menyala, mode `--earphone`, 11:13 tanpa bagian hilang yang tercatat dan ditutup normal. **[nyata]**
+- Peringatan mic untuk headset yang memotong hening: rekaman nyata diputar ulang lewat logika perekam, 10 peringatan palsu menjadi 0. Peringatan setelah 30 detik sunyi hanya diuji dengan sumber tiruan. **[simulasi]**
 
 ## Hasil tes
 
@@ -40,24 +42,43 @@ Simulasi: `uji/simulasi.py` dengan benih 11 (gema, drift 30), 12 (gema +6 dB, mi
 
 Target 99% tidak tercapai.
 
+### Panggilan Discord nyata, 2026-12-23
+
+11 menit, mode `--earphone`, headset Bluetooth, campuran bahasa Indonesia gaul dan Bali. **Belum ada teks acuan, jadi WER tidak diketahui**; angka keyakinan di bawah berasal dari Whisper, bukan ukuran akurasi.
+
+| Track | Kata | Keyakinan < 0,7 | Pembicara terdeteksi |
+|---|---|---|---|
+| Sistem | 521 | 41% | 4 (dua di antaranya masing-masing sekitar 3 detik) |
+| Mic | 275 | 39% | 1 |
+
+- 126 dari 155 segmen bertanda `(?)`. "Terima kasih" muncul di 9 segmen, semuanya bertanda.
+- 78% sampel mic nol persis; 159 kali sunyi minimal 1 detik, terpanjang 8,6 detik. 26 celah nol 20–200 ms di tengah ucapan, dan 89 dari 391 kali suara kembali di atas -45 dB dalam 40 ms, jadi awal kata mungkin terpotong.
+- Track sistem sama ragunya dengan mic, jadi mic yang terpotong bukan penyebab utama.
+- Memproses rekaman yang sama dua kali memberi beberapa baris berbeda, dan satu baris kehilangan tanda `(?)`.
+- Proses ulang: 4:07.
+
 ## Masih asumsi
 
 - Meeting sungguhan di Zoom, Google Meet, dan Teams.
-- Perekam produk dengan mic menyala, dan rekaman nyata lebih dari 10 menit.
+- Mode default (tanpa earphone) di panggilan nyata, dan rekaman nyata lebih dari 11 menit.
+- Bahasa Bali dan bahasa gaul sebagai penyebab utama teks yang rusak.
 - Pergantian perangkat dan izin yang dicabut di tengah rekaman nyata.
 - Kualitas penghapusan gema dengan orang bicara langsung di ruangan.
 
 ## Masalah yang diketahui
 
+- Whisper tidak punya bahasa Bali, dan bahasanya dipaksa `id`. Kata Bali bisa berubah menjadi kata Indonesia yang mirip bunyinya.
+- Headset yang memotong hening bisa ikut memotong awal kata. Ini terjadi sebelum audio sampai ke Notulis.
 - Dua peserta yang bicara bersamaan tercampur di satu track; biasanya hanya satu yang tertulis. Sekitar 1 dari 4 ucapan yang rusak berat tidak bertanda.
 - Whisper menambahkan "terima kasih" dan "hai" di mic. Ditandai, tetapi tidak dibuang kalau menempel pada ucapan.
 - Satu orang bisa mendapat lebih dari satu nomor pembicara, dan perkenalan yang ragu tidak dipakai sebagai nama.
 
 ## Langkah berikutnya
 
-1. Pakai di meeting pertama yang tidak kritis, lalu cocokkan transkrip dengan audio.
-2. Setel ulang ambang kalau hasil nyata berbeda dari simulasi.
-3. Rangkuman otomatis lokal (di luar MVP).
+1. Buat teks acuan 2–3 menit dari panggilan nyata (disimpan di luar repo), lalu ukur WER-nya.
+2. Uji prompt berisi contoh bahasa gaul dan Bali terhadap teks acuan itu.
+3. Setel ulang ambang kalau hasil nyata berbeda dari simulasi.
+4. Rangkuman otomatis lokal (di luar MVP).
 
 ## Keputusan
 
@@ -74,3 +95,4 @@ Target 99% tidak tercapai.
 | 2026-12-23 | `kataRagu` 0,7 | Pada dua meeting uji menangkap 75/143 kata salah dan menandai 50/914 kata benar. Pada 0,5: 38 dan 8. |
 | 2026-12-23 | Satu kata yang menempel pada ucapan sah tidak pernah dibuang | Dua kata "kita" yang benar sempat terbuang. |
 | 2026-12-23 | "Terima kasih" selalu diberi `(?)` | Whisper menambahkannya di ujung ucapan asli dengan keyakinan sampai 0,99. |
+| 2026-12-24 | Peringatan mic sunyi setelah 30 detik, bukan 5, untuk mic yang terbukti memotong hening | Jeda nol terpanjang di panggilan nyata 8,6 detik. Mic lain tetap 5 detik. Akibatnya, headset yang benar-benar mati di tengah rekaman baru diperingatkan setelah 30 detik; penunjuk SUNYI di layar tetap langsung muncul. |

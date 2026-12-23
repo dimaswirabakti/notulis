@@ -34,6 +34,9 @@ public final class SesiRekam {
   private var jamLangkah: Double, dataTerakhir: Double, cobaLagi = 0.0
   private var alasanPutus = "", putusSejak: Double?
   private var nolSistem = 0, nolMic = 0, cekSistemPada = 30.0, ingatMicPada = 5.0
+  /// Headset dengan peredam bising mengirim nol persis di antara ucapan. Dikenali dari mic yang bersuara, nol minimal 1 detik,
+  /// lalu bersuara lagi. Nol di awal tidak dihitung karena perangkat bisa baru menyala.
+  private var micPernahBersuara = false, micMemotongHening = false
   public private(set) var level = Level()
 
   public init(folder: URL, mode: Mode, mulai: Date, sumber: any SumberAudio, jam: @escaping () -> Double,
@@ -90,7 +93,10 @@ public final class SesiRekam {
     for i in stride(from: 0, to: x.count - 1, by: 2) {
       // Batas setengah langkah Int16: di bawahnya file berisi nol.
       if abs(x[i]) < 1.6e-5 { nolSistem += 1 } else { nolSistem = 0; cekSistemPada = 30 }
-      if abs(x[i + 1]) < 1.6e-5 { nolMic += 1 } else { nolMic = 0; ingatMicPada = 5 }
+      if abs(x[i + 1]) < 1.6e-5 { nolMic += 1 } else {
+        if micPernahBersuara, nolMic >= FormatRekaman.laju { micMemotongHening = true }
+        micPernahBersuara = true; nolMic = 0; ingatMicPada = micMemotongHening ? 30 : 5
+      }
       ps = max(ps, abs(x[i])); pm = max(pm, abs(x[i + 1]))
     }
     let L = Double(FormatRekaman.laju)
@@ -100,7 +106,9 @@ public final class SesiRekam {
 
   private func pantauSunyi(_ s: any SumberAudio) throws {
     if level.micSunyi >= ingatMicPada {
-      try catat("PERINGATAN: mic (\(s.namaMic)) sunyi total selama \(Int(level.micSunyi)) detik. Cek mic dan izinnya.")
+      let saran = micMemotongHening ? "Mic ini memotong hening, jadi wajar kalau kamu memang diam. Kalau kamu sedang bicara, cek mic."
+        : "Cek mic dan izinnya."
+      try catat("PERINGATAN: mic (\(s.namaMic)) sunyi total selama \(Int(level.micSunyi)) detik. \(saran)")
       ingatMicPada = max(30, ingatMicPada * 2)
     }
     if level.sistemSunyi >= cekSistemPada {
@@ -126,7 +134,7 @@ public final class SesiRekam {
       // Jam dinding menentukan panjang bagian yang hilang, jadi waktu di transkrip tetap benar.
       try isiHening((t - jamAwal) - detik, alasanPutus)
       sumber = baru; dataTerakhir = t; jamLangkah = t; level.tersambung = true
-      nolSistem = 0; nolMic = 0
+      nolSistem = 0; nolMic = 0; ingatMicPada = 5; micPernahBersuara = false; micMemotongHening = false
       try catat("Rekaman berlanjut dengan mic \(baru.namaMic).")
     } catch {
       cobaLagi = t + 1

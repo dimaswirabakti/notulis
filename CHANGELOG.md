@@ -8,6 +8,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan ve
 
 - Laporan kesehatan rekaman disimpan sebagai `kesehatan.txt` di folder meeting.
 
+### Changed
+
+- Bagian sunyi yang lebih dari lima diringkas di laporan kesehatan: jumlah, total, dan yang terpanjang.
+
+### Fixed
+
+- Headset yang memotong hening tidak lagi diperingatkan setiap kali pemakai diam 5 detik. Peringatannya muncul setelah 30 detik.
+
 ## [0.1.0] - 2026-12-23
 
 Versi pertama. Diuji dengan data publik dan meeting simulasi, belum dengan meeting sungguhan.
