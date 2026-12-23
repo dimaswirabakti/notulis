@@ -78,6 +78,17 @@ func rata(_ n: Double, _ rms: Float) -> Selubung { Selubung(rms: Array(repeating
     let h = Perakit.tanpaTeks([Giliran(0, 0, 6)], [Kata("ke", 0, 0.3), Kata("kemuris.", 0.4, 6)], minimal: 1.5)
     #expect(h.count == 1); #expect(h[0].akhir == 6)
   }
+  @Test func `satu kata yang menempel pada ucapan sah tidak dibuang`() {
+    let k = [Kata("Kita", 1, 1.2), Kata("perlu", 1.2, 1.6), Kata("tes", 1.6, 2), Kata("sisa", 5, 5.3), Kata("gema", 5.3, 5.6), Kata("hai", 9, 9.3)]
+    #expect(selamatkanTepi(k, buang: [true, false, false, true, true, true]) == [false, false, false, true, true, true])
+  }
+  @Test func `terima kasih selalu ditandai tetapi tidak dibuang`() {
+    let h = Karangan.tandaiTerimaKasih(ucap("baik terima kasih, kita menerima kasih", 0))
+    #expect(h.map(\.ragu) == [false, true, true, false, false, false])
+  }
+  @Test func `kata ulang disatukan`() {
+    #expect(Perakit.satukanKataUlang(ucap("seolah -olah suhu -5", 0)).map(\.teks) == ["seolah-olah", "suhu", "-5"])
+  }
   @Test func `selaan singkat tidak ditandai`() {
     let h = Perakit.gabung(sistem: (ucap("a b c d e f g h", 0), [Giliran(0, 0, 4), Giliran(1, 1, 1.5)]), mic: ([], []), ambang: Ambang())
     #expect(h.allSatisfy { !$0.teks.contains("[") })

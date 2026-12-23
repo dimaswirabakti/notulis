@@ -32,24 +32,47 @@ extension Selubung {
   }
 }
 
+/// Kata yang akan dibuang diselamatkan kalau sendirian dan menempel pada kata yang dipertahankan: awal ucapan asli
+/// sering lemah atau salah waktu, sedangkan sisa gema dan karangan datang berombongan atau berdiri sendiri.
+func selamatkanTepi(_ kata: [Kata], buang: [Bool]) -> [Bool] {
+  buang.indices.map { i in
+    guard buang[i] else { return false }
+    let kiri = i > 0 && kata[i].mulai - kata[i - 1].akhir < 0.3, kanan = i + 1 < kata.count && kata[i + 1].mulai - kata[i].akhir < 0.3
+    if (kiri && buang[i - 1]) || (kanan && buang[i + 1]) { return true }
+    return !(kiri || kanan)
+  }
+}
+
 /// Teks yang dikarang Whisper di bagian tanpa ucapan, misalnya "Terima kasih telah menonton".
 public enum Karangan {
   /// Dibuang hanya kalau pengenal pembicara tidak mendengar siapa pun DAN audionya hening. Kalau cuma salah satu, diberi `(?)`.
   public static func saring(_ kata: [Kata], _ giliran: [Giliran], _ s: Selubung) -> (kata: [Kata], dibuang: Int) {
     let g = giliran.sorted { $0.mulai < $1.mulai }, batas = s.batasHening
     let terpanjang = g.map { $0.akhir - $0.mulai }.max() ?? 0
-    var h: [Kata] = [], dibuang = 0, awal = 0
-    for var k in kata.sorted(by: { $0.mulai < $1.mulai }) {
+    var semua = kata.sorted { $0.mulai < $1.mulai }, buang = [Bool](repeating: false, count: kata.count), awal = 0
+    for n in semua.indices {
+      let k = semua[n]
       while awal < g.count, g[awal].mulai < k.mulai - terpanjang - 1 { awal += 1 }
       var ada = false, i = awal
       while i < g.count, g[i].mulai <= k.akhir + 0.3 { if g[i].akhir >= k.mulai - 0.3 { ada = true; break }; i += 1 }
       if !ada {
-        if s.puncak(k.mulai - 0.1, k.akhir + 0.1) < batas { dibuang += 1; continue }
-        k.ragu = true
+        semua[n].ragu = true
+        buang[n] = s.puncak(k.mulai - 0.1, k.akhir + 0.1) < batas
       }
-      h.append(k)
     }
-    return (h, dibuang)
+    buang = selamatkanTepi(semua, buang: buang)
+    return (zip(semua, buang).filter { !$0.1 }.map(\.0), buang.count { $0 })
+  }
+
+  /// Whisper sering menambahkan "terima kasih" di ujung ucapan asli dengan keyakinan tinggi. Tidak bisa dibedakan dari
+  /// yang asli lewat audio maupun keyakinan, jadi selalu diberi `(?)` dan tidak pernah dibuang.
+  public static func tandaiTerimaKasih(_ kata: [Kata]) -> [Kata] {
+    var h = kata
+    for i in h.indices where baku(h[i].teks) == "terima" {
+      let akhir = i + 1 == h.count || h[i + 1].mulai - h[i].akhir > 1
+      if akhir { h[i].ragu = true } else if baku(h[i + 1].teks) == "kasih" { h[i].ragu = true; h[i + 1].ragu = true }
+    }
+    return h
   }
 }
 
@@ -75,8 +98,9 @@ public enum Duplikat {
   /// Kalau hanya salah satu syarat terpenuhi, kata dipertahankan dan diberi `(?)`.
   public static func buang(mic: [Kata], sistem: [Kata], asli: Selubung, bersih: Selubung, ambang: Ambang) -> Hasil {
     let s = sistem.sorted { $0.mulai < $1.mulai }
-    var tersisa: [Kata] = [], dibuang: [Kata] = [], awal = 0
-    for var k in mic.sorted(by: { $0.mulai < $1.mulai }) {
+    var semua = mic.sorted { $0.mulai < $1.mulai }, buang = [Bool](repeating: false, count: mic.count), awal = 0
+    for n in semua.indices {
+      let k = semua[n]
       // Kata panjang bisa mulai jauh lebih awal, jadi batas bawahnya longgar.
       while awal < s.count, s[awal].mulai < k.mulai - 10 { awal += 1 }
       var cocok = false, i = awal
@@ -85,10 +109,11 @@ public enum Duplikat {
         i += 1
       }
       let lemah = asli.tingkat(k.mulai, k.akhir) - bersih.tingkat(k.mulai, k.akhir) >= ambang.redamanGema
-      if cocok && lemah { dibuang.append(k); continue }
-      if cocok || lemah { k.ragu = true }
-      tersisa.append(k)
+      if cocok || lemah { semua[n].ragu = true }
+      buang[n] = cocok && lemah
     }
-    return Hasil(kata: tersisa, dibuang: dibuang)
+    buang = selamatkanTepi(semua, buang: buang)
+    let berpasangan = zip(semua, buang)
+    return Hasil(kata: berpasangan.filter { !$0.1 }.map(\.0), dibuang: berpasangan.filter { $0.1 }.map(\.0))
   }
 }

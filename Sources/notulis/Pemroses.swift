@@ -71,7 +71,9 @@ struct Pemroses {
 
   /// Bagian murni dari pemrosesan: dari hasil model ke segmen akhir.
   static func rakit(_ d: Rincian, mode: Mode, hilang: [CatatanRekaman.Hilang], ambang: Ambang) -> (segmen: [Segmen], duplikat: Int, karangan: Int) {
-    func tandai(_ k: [Kata]) -> [Kata] { k.map { var x = $0; x.ragu = x.ragu || x.yakin < ambang.kataRagu; return x } }
+    func tandai(_ k: [Kata]) -> [Kata] {
+      Karangan.tandaiTerimaKasih(Perakit.satukanKataUlang(k).map { var x = $0; x.ragu = x.ragu || x.yakin < ambang.kataRagu; return x })
+    }
     let asli = Selubung(rms: d.asli), bersih = Selubung(rms: d.bersih)
     let (sis, k1) = Karangan.saring(tandai(d.sistem.kata), d.sistem.giliran, Selubung(rms: d.rmsSistem))
     var (mic, k2) = Karangan.saring(tandai(d.mic.kata), d.mic.giliran, bersih)

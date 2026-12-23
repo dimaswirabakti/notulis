@@ -72,9 +72,9 @@ public func desibel(_ x: Double) -> Double { x > 0 ? max(-120, 20 * log10(x)) : 
 /// Ambang dipilih dari simulasi, lihat docs/PROGRESS.md.
 public struct Ambang: Codable, Sendable {
   /// Kata dengan keyakinan di bawah ini diberi `(?)`.
-  public var kataRagu = 0.5
+  public var kataRagu = 0.7
   /// Peredaman gema (dB, mic asli dibanding mic bersih) mulai dianggap "sangat lemah".
-  public var redamanGema = 12.0
+  public var redamanGema = 15.0
   /// Selisih waktu maksimum kata mic dan kata sistem yang dianggap sama.
   public var selisihDuplikat = 0.7
   /// Suara tanpa teks yang lebih panjang dari ini ditandai.

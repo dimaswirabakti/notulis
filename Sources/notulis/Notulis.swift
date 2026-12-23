@@ -36,12 +36,12 @@ struct Process: AsyncParsableCommand {
 
   func run() async throws {
     let u = URL(filePath: (folder as NSString).expandingTildeInPath, directoryHint: .isDirectory)
-    guard FileManager.default.fileExists(atPath: u.appending(path: "rekaman.caf").path) else { throw ValidationError("Tidak ada rekaman.caf di \(u.path)") }
+    guard FileManager.default.fileExists(atPath: u.appending(path: "rekaman.caf").path) else { throw Galat("Tidak ada rekaman.caf di \(u.path)") }
     let tersimpan = (try? CatatanRekaman.baca(u.appending(path: "rekaman.json")))?.mode
     let m = mode?.mode ?? tersimpan ?? .speaker
     print("Mode: \(m.keterangan)")
     let kurang = Model.yangKurang(gema: Model.localvqe.appending(path: modelGema)).filter { m == .speaker || !$0.contains("LocalVQE") }
-    guard pakaiRincian || kurang.isEmpty else { throw ValidationError("Belum terpasang: \(kurang.joined(separator: ", ")). Lihat README bagian pemasangan.") }
+    guard pakaiRincian || kurang.isEmpty else { throw Galat("Belum terpasang: \(kurang.joined(separator: ", ")). Lihat README bagian pemasangan.") }
     let jaga = ProcessInfo.processInfo.beginActivity(options: [.idleSystemSleepDisabled, .userInitiated], reason: "Memproses rekaman")
     defer { ProcessInfo.processInfo.endActivity(jaga) }
     try await Pemroses(folder: u, mode: m, modelGema: modelGema, simpanRincian: simpanRincian, pakaiRincian: pakaiRincian).jalankan()

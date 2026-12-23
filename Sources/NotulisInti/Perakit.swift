@@ -2,6 +2,17 @@ import Foundation
 
 /// Menggabungkan kata dan giliran bicara dari dua track menjadi satu urutan segmen.
 public enum Perakit {
+  /// Whisper memecah kata ulang menjadi "seolah" dan "-olah".
+  public static func satukanKataUlang(_ kata: [Kata]) -> [Kata] {
+    var h: [Kata] = []
+    for k in kata {
+      if let l = h.last, k.teks.first == "-", k.teks.dropFirst().first?.isLetter == true, l.teks.last?.isLetter == true, k.mulai - l.akhir < 0.5 {
+        h[h.count - 1] = Kata(l.teks + k.teks, l.mulai, max(l.akhir, k.akhir), yakin: min(l.yakin, k.yakin), ragu: l.ragu || k.ragu)
+      } else { h.append(k) }
+    }
+    return h
+  }
+
   /// Pembicara tiap kata. Kata di wilayah tumpang tindih diberi `(?)` karena satu suara bisa menutupi yang lain.
   static func beriPembicara(_ kata: [Kata], _ giliran: [Giliran]) -> [(Kata, Int)] {
     guard !giliran.isEmpty else { return kata.map { ($0, 0) } }
