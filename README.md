@@ -72,10 +72,11 @@ Each meeting gets a folder in `~/Meetings`:
 | `audio.m4a` | Compressed audio: system audio on the left, microphone on the right |
 | `rekaman.caf` | Lossless recording |
 | `rekaman.json` | Mode, start time, gaps, and events |
+| `kesehatan.txt` | Recording health report |
 
 Notulis never deletes `rekaman.caf`. It prints the location and size so that you can delete it after checking the transcript.
 
-While recording, Notulis shows the level of both tracks. It warns you when a track goes silent and reconnects when the audio device changes. At the end it reports the duration, gaps, silent parts, and time drift.
+While recording, Notulis shows the level of both tracks. It warns you when a track goes silent and reconnects when the audio device changes. At the end it reports the duration, gaps, silent parts, and time drift, and saves the report as `kesehatan.txt`.
 
 ### Before you record
 

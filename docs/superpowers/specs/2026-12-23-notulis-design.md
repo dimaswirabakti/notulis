@@ -47,7 +47,8 @@ Setiap meeting punya satu folder di `~/Meetings/`, di luar folder proyek:
 ├── transkrip.md              # tanpa label
 ├── transkrip-pembicara.md    # dengan label
 ├── rekaman.caf               # rekaman asli lossless, dihapus sendiri oleh pemakai
-└── rekaman.json              # mode, jam mulai, bagian yang hilang, kejadian selama merekam
+├── rekaman.json              # mode, jam mulai, bagian yang hilang, kejadian selama merekam
+└── kesehatan.txt             # laporan kesehatan rekaman
 ```
 
 Kedua transkrip berasal dari segmen yang sama. Header memuat tanggal, jam mulai, durasi, dan mode. Waktu dihitung dari awal rekaman.
@@ -82,7 +83,7 @@ Bagian yang meragukan diberi tanda `(?)`. Ucapan yang bertumpuk ditulis sebagai 
 6. **Gabungkan** kedua track menurut waktu, lalu beri nomor Pembicara 1, 2, dst. sesuai urutan pertama bicara.
 7. **Ganti label dengan nama** kalau pembicara memperkenalkan diri.
 8. **Tulis transkrip dan kompres audio** ke AAC. Rekaman lossless tidak pernah dihapus otomatis; lokasi dan ukurannya ditampilkan supaya pemakai bisa menghapusnya sendiri.
-9. **Tampilkan kesehatan rekaman**: durasi tiap track, bagian yang hilang, bagian sunyi, dan pergeseran waktu.
+9. **Tampilkan kesehatan rekaman**: durasi tiap track, bagian yang hilang, bagian sunyi, dan pergeseran waktu. Laporan yang sama disimpan ke `kesehatan.txt` sebelum transkripsi dimulai.
 
 Teks yang muncul di bagian tanpa pembicara **dan** hening dibuang sebagai karangan Whisper. Kalau hanya salah satu yang terpenuhi, teksnya dipertahankan dan diberi `(?)`.
 
@@ -156,3 +157,4 @@ Struktur kode, format lossless, ambang keyakinan untuk `(?)`, ambang pembuangan 
 - Qwen3-ASR dilewati. Whisper large-v3 langsung dipakai, bahasa dikunci ke Indonesia.
 - Rekaman lossless tidak lagi dihapus otomatis.
 - Level kedua track ditampilkan selama merekam, dan kesehatan rekaman di akhir.
+- Laporan kesehatan juga disimpan sebagai `kesehatan.txt`.

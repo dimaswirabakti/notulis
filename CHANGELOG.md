@@ -2,6 +2,12 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan versi mengikuti [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Laporan kesehatan rekaman disimpan sebagai `kesehatan.txt` di folder meeting.
+
 ## [0.1.0] - 2026-12-23
 
 Versi pertama. Diuji dengan data publik dan meeting simulasi, belum dengan meeting sungguhan.

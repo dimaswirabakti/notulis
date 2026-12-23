@@ -19,6 +19,7 @@ MVP v0.1.0 selesai dan lolos uji simulasi. **Belum pernah dipakai di meeting sun
 
 - Alur `start` → Ctrl+C → transkrip di kedua mode, dari program terpasang. **[nyata, 7 detik, tanpa mic]**
 - Pemulihan: file terpotong di tengah frame, bagian terputus, `rekaman.json` rusak, dan `process` yang dihentikan paksa lalu diulang. **[simulasi]**
+- Laporan kesehatan disimpan sebagai `kesehatan.txt` sebelum transkripsi dimulai. **[nyata, 7 detik, tanpa mic]**
 
 ## Hasil tes
 

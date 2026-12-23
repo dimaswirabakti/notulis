@@ -37,6 +37,10 @@ struct Pemroses {
     var sehat = Kesehatan.ukur(r, c)
     sehat.pergeseran = mode == .speaker ? Pergeseran.ukur(sistem: sis, mic: micAsli) : nil
 
+    // Ditulis sebelum transkripsi supaya tetap ada kalau pemrosesan gagal.
+    let laporan = sehat.laporan(mode: mode)
+    try Data((laporan + "\n").utf8).write(to: folder.appending(path: "kesehatan.txt"), options: .atomic)
+
     let d = try await rincian(sis, micAsli)
     var ambang = Ambang(); ambang.terapkanLingkungan()
     let (segmen, dibuang, karangan) = Self.rakit(d, mode: mode, hilang: c?.hilang ?? [], ambang: ambang)
@@ -55,10 +59,10 @@ struct Pemroses {
     info("Mengompres audio")
     try r.kompres(ke: folder.appending(path: "audio.m4a"))
 
-    print("\n" + sehat.laporan(mode: mode))
+    print("\n" + laporan)
     let ragu = segmen.filter { $0.kata.contains(where: \.ragu) }.count
     print("\nTranskrip: \(segmen.count) segmen, \(ragu) di antaranya punya tanda (?). Diproses dalam \(waktu(Date().timeIntervalSince(mulaiProses))).")
-    for n in ["transkrip.md", "transkrip-pembicara.md", "audio.m4a"] { print("  \(folder.appending(path: n).path)") }
+    for n in ["transkrip.md", "transkrip-pembicara.md", "audio.m4a", "kesehatan.txt"] { print("  \(folder.appending(path: n).path)") }
     let besar = (try? caf.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
     print("""
 
