@@ -6,7 +6,7 @@ Tanda: **[nyata]** diuji di perangkat asli, **[simulasi]** hanya diuji dengan da
 
 ## Status
 
-MVP sedang diuji dengan meeting simulasi. Belum pernah dipakai di meeting sungguhan.
+MVP v0.1.0 selesai dan lolos uji simulasi. **Belum pernah dipakai di meeting sungguhan**, dan perekam versi produk belum pernah dijalankan dengan mic menyala.
 
 ## Selesai
 
@@ -16,6 +16,47 @@ MVP sedang diuji dengan meeting simulasi. Belum pernah dipakai di meeting sunggu
 - Perekam produk: sambungan Core Audio, Ctrl+C, dan `kill -9`. Rekaman 10 menit: 599,74 detik terekam dari 599,84 detik jam, tanpa bagian hilang, RAM 26 MB. **[nyata, tanpa membuka mic]**
 - Sambung ulang saat perangkat berganti, peringatan sunyi, dan pengisian bagian hilang. **[simulasi]**
 - Pemrosesan lengkap di mode default dan `--earphone`. **[simulasi]**
+
+- Alur `start` → Ctrl+C → transkrip di kedua mode, dari program terpasang. **[nyata, 7 detik, tanpa mic]**
+- Pemulihan: file terpotong di tengah frame, bagian terputus, `rekaman.json` rusak, dan `process` yang dihentikan paksa lalu diulang. **[simulasi]**
+
+## Hasil tes
+
+FLEURS Indonesia, 100 kalimat tanpa angka, 1.840 kata: **WER 6,8%** (ganti 103, hilang 5, tambah 17).
+
+Meeting simulasi, dinilai dengan aturan akhir. "Rusak berat" berarti lebih dari separuh kata satu ucapan hilang.
+
+| Meeting | WER sistem | WER mic | Rusak berat | Tanpa tanda | Duplikat gema | Label pembicara benar |
+|---|---|---|---|---|---|---|
+| uji_gema, 6 menit | 22,8% | 15,5% | 8 | 1 | 0 | 87% |
+| uji_keras, 6 menit | 11,2% | 15,8% | 2 | 0 | 1 | 87% |
+| uji_earphone, 6 menit | 19,6% | 9,0% | 6 | 0 | 0 | 84% |
+| panjang, 60 menit | 15,7% | 15,7% | 47 | 13 | 6 | 87% |
+
+Meeting 60 menit tidak pernah dipakai menyetel. Tidak ada kata benar yang terbuang. Proses 25:30 (bersamaan dengan tes lain), memori puncak 2,1 GB. Selisih jam 40 ppm terukur 132 ms (dibuat 144 ms).
+
+Simulasi: `uji/simulasi.py` dengan benih 11 (gema, drift 30), 12 (gema +6 dB, mic -12), 13 (earphone, drift 30), 21 (60 menit, drift 40, hening 300). Sekitar 30% giliran bertumpuk. Respons gema diambil dari rekaman prototipe di Mac ini.
+
+Target 99% tidak tercapai.
+
+## Masih asumsi
+
+- Meeting sungguhan di Zoom, Google Meet, dan Teams.
+- Perekam produk dengan mic menyala, dan rekaman nyata lebih dari 10 menit.
+- Pergantian perangkat dan izin yang dicabut di tengah rekaman nyata.
+- Kualitas penghapusan gema dengan orang bicara langsung di ruangan.
+
+## Masalah yang diketahui
+
+- Dua peserta yang bicara bersamaan tercampur di satu track; biasanya hanya satu yang tertulis. Sekitar 1 dari 4 ucapan yang rusak berat tidak bertanda.
+- Whisper menambahkan "terima kasih" dan "hai" di mic. Ditandai, tetapi tidak dibuang kalau menempel pada ucapan.
+- Satu orang bisa mendapat lebih dari satu nomor pembicara, dan perkenalan yang ragu tidak dipakai sebagai nama.
+
+## Langkah berikutnya
+
+1. Pakai di meeting pertama yang tidak kritis, lalu cocokkan transkrip dengan audio.
+2. Setel ulang ambang kalau hasil nyata berbeda dari simulasi.
+3. Rangkuman otomatis lokal (di luar MVP).
 
 ## Keputusan
 
@@ -27,7 +68,7 @@ MVP sedang diuji dengan meeting simulasi. Belum pernah dipakai di meeting sunggu
 | 2026-12-23 | Pemotong audio sendiri, bukan bawaan WhisperKit 1.2.0 | Bawaannya bisa melewatkan sampai 1 detik terakhir dan hanya mencatat potongan gagal di log. |
 | 2026-12-23 | Karangan dibuang hanya kalau tidak ada pembicara dan audionya hening | "Terima kasih" karangan punya keyakinan sampai 1,0, jadi ambang keyakinan tidak cukup. |
 | 2026-12-23 | Bagian berisi ucapan tanpa kata ditranskrip ulang sendirian | Whisper pernah melewati satu ucapan 5 detik di tengah potongan panjang. |
-| 2026-12-23 | LocalVQE v1.4-AEC, bukan v1.3 | Simulasi gema keras: WER mic 14,1% banding 20,7%; proses 2:53 banding 4:27 untuk 6 menit audio. |
+| 2026-12-23 | LocalVQE v1.4-AEC, bukan v1.3 | Dua simulasi gema keras. WER mic v1.4 banding v1.3: 14,1% dan 20,7% di yang pertama, 13,7% dan 13,2% di yang kedua (hampir seri). Proses v1.4 lebih cepat: 2:53 banding 4:27 untuk 6 menit audio. |
 | 2026-12-23 | `redamanGema` 15 dB | Dibanding 12 dB, sisa gema yang tertangkap sama (8/10), kata pemakai yang terancam turun dari 10 ke 3 (dari 431). |
 | 2026-12-23 | `kataRagu` 0,7 | Pada dua meeting uji menangkap 75/143 kata salah dan menandai 50/914 kata benar. Pada 0,5: 38 dan 8. |
 | 2026-12-23 | Satu kata yang menempel pada ucapan sah tidak pernah dibuang | Dua kata "kita" yang benar sempat terbuang. |

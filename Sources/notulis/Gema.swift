@@ -24,10 +24,14 @@ struct Gema {
 
   /// Mic tanpa suara speaker, 16 kHz, panjang sama dengan masukan. Jendela sintesis model menunda keluaran satu hop (16 ms).
   func hapus(mic: [Float], sistem: [Float], kemajuan: (Double) -> Void) throws -> [Float] {
-    // Pustakanya menulis log pemuatan ke stderr; alihkan sebentar.
-    let simpan = dup(2), nol = open("/dev/null", O_WRONLY); dup2(nol, 2)
+    // Pustakanya menulis log pemuatan ke stdout dan stderr; alihkan sebentar.
+    fflush(stdout)
+    let layar = dup(1), galat = dup(2), nol = open("/dev/null", O_WRONLY)
+    dup2(nol, 1); dup2(nol, 2)
     let ctx = baru(model.path)
-    dup2(simpan, 2); close(simpan); close(nol)
+    fflush(stdout)
+    dup2(layar, 1); dup2(galat, 2)
+    for f in [layar, galat, nol] { close(f) }
     guard ctx != 0 else { throw Galat("model gema \(model.lastPathComponent) gagal dimuat") }
     defer { bebas(ctx) }
     let hop = 256, n = mic.count
