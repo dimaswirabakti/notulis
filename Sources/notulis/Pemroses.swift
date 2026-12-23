@@ -16,7 +16,7 @@ private struct SegmenUji: Encodable { var sumber: Sumber?, nomor: Int?, label: S
 private struct Bersama: @unchecked Sendable { let w: WhisperKit }
 
 struct Pemroses {
-  var folder: URL, mode: Mode, modelGema: String, simpanRincian = false, pakaiRincian = false
+  var folder: URL, mode: Mode, peserta: Int? = nil, modelGema: String, simpanRincian = false, pakaiRincian = false
 
   private func info(_ s: String) { print(isatty(1) == 1 ? "\r\u{1B}[K\(s)" : s) }
   private func maju(_ s: String, _ p: Double) {
@@ -41,7 +41,8 @@ struct Pemroses {
     let laporan = sehat.laporan(mode: mode)
     try Data((laporan + "\n").utf8).write(to: folder.appending(path: "kesehatan.txt"), options: .atomic)
 
-    let d = try await rincian(sis, micAsli)
+    var d = try await rincian(sis, micAsli)
+    if peserta == 1 { d.sistem.giliran = Giliran.satuOrang(d.sistem.giliran) }   // juga untuk rincian yang dipakai ulang
     var ambang = Ambang(); ambang.terapkanLingkungan()
     let (segmen, dibuang, karangan) = Self.rakit(d, mode: mode, hilang: c?.hilang ?? [], ambang: ambang)
     if mode == .speaker { info("Duplikat gema yang dibuang dari track mic: \(dibuang) kata") }
@@ -107,7 +108,7 @@ struct Pemroses {
     let (ks, gs) = try await transkripsi(w, sis, "audio sistem")
     let (km, gm) = try await transkripsi(w, mic, "mic")
     let s = try await SpeakerKit(PyannoteConfig(downloadBase: Model.hub.path, modelFolder: Model.speaker.path, download: false, load: true, verbose: false))
-    let ps = try await giliran(s, sis, "audio sistem"), pm = try await giliran(s, mic, "mic")
+    let ps = try await giliran(s, sis, "audio sistem", jumlah: peserta), pm = try await giliran(s, mic, "mic")
     await s.unloadModels()
     let us = await pulihkan(w, sis, ks, ps, "audio sistem"), um = await pulihkan(w, mic, km, pm, "mic")
     await w.unloadModels()
@@ -183,11 +184,12 @@ struct Pemroses {
     return kata
   }
 
-  private func giliran(_ s: SpeakerKit, _ x: [Float], _ nama: String) async throws -> [Giliran] {
+  private func giliran(_ s: SpeakerKit, _ x: [Float], _ nama: String, jumlah: Int? = nil) async throws -> [Giliran] {
     guard (x.map(abs).max() ?? 0) >= 5e-4 else { return [] }
     maju("Mengenali pembicara di \(nama)", 0)
-    let h = try await s.diarize(audioArray: x, options: PyannoteDiarizationOptions(useExclusiveReconciliation: false))
-    let g = h.segments.flatMap { s in s.speaker.speakerIds.map { Giliran($0, Double(s.startTime), Double(s.endTime)) } }
+    let h = try await s.diarize(audioArray: x, options: PyannoteDiarizationOptions(numberOfSpeakers: jumlah, useExclusiveReconciliation: false))
+    let semua = h.segments.flatMap { s in s.speaker.speakerIds.map { Giliran($0, Double(s.startTime), Double(s.endTime)) } }
+    let g = jumlah == 1 ? Giliran.satuOrang(semua) : semua
     info("Pembicara di \(nama): \(Set(g.map(\.pembicara)).count)")
     return g
   }

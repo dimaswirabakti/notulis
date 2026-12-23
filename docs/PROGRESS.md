@@ -22,6 +22,8 @@ MVP v0.1.0 selesai dan lolos uji simulasi. Sudah dipakai di dua panggilan Discor
 - Laporan kesehatan disimpan sebagai `kesehatan.txt` sebelum transkripsi dimulai. **[nyata, 7 detik, tanpa mic]**
 - Perekam produk dengan mic menyala, mode `--earphone`, 11:13 tanpa bagian hilang yang tercatat dan ditutup normal. **[nyata]**
 - Peringatan mic untuk headset yang memotong hening: rekaman nyata diputar ulang lewat logika perekam, 10 peringatan palsu menjadi 0. Peringatan setelah 30 detik sunyi hanya diuji dengan sumber tiruan. **[simulasi]**
+- `--peserta 1` di panggilan nyata 11 menit: satu peserta yang terpecah menjadi 4 label menjadi 1 label. **[nyata]**
+- Tombol `+` dan `-` saat merekam, tersimpan ke `rekaman.json`, dan Terminal kembali normal setelah Ctrl+C. **[nyata, 8 detik, Terminal tiruan, tanpa mic]**
 
 ## Hasil tes
 
@@ -56,12 +58,16 @@ Target 99% tidak tercapai.
 - Track sistem sama ragunya dengan mic, jadi mic yang terpotong bukan penyebab utama.
 - Memproses rekaman yang sama dua kali memberi beberapa baris berbeda, dan satu baris kehilangan tanda `(?)`.
 - Proses ulang: 4:07.
+- Pemilik memastikan hanya ada satu peserta di track sistem, jadi 4 label di sana salah.
+- Acuan 17 detik dari pemilik: bagian itu seluruhnya bahasa Indonesia tidak baku dan tetap rusak, jadi bahasa Bali bukan satu-satunya penyebab. Dua "terima kasih" dari mic di sana menimpa ucapan asli, bukan muncul saat hening.
+- Percobaan pada 17 detik itu, 9 potongan audio, masing-masing diulang 3 kali: memotong lebih dekat ke ucapan dan prompt bahasa gaul umum sama-sama memunculkan lebih banyak kata yang benar. Prompt juga menambahkan kata yang tidak diucapkan. Ucapan mic yang pendek tetap salah di semua cara. Belum cukup untuk mengubah produk.
 
 ## Masih asumsi
 
 - Meeting sungguhan di Zoom, Google Meet, dan Teams.
 - Mode default (tanpa earphone) di panggilan nyata, dan rekaman nyata lebih dari 11 menit.
-- Bahasa Bali dan bahasa gaul sebagai penyebab utama teks yang rusak.
+- Seberapa besar pengaruh bahasa Bali, bahasa gaul, dan panjang potongan terhadap teks yang rusak.
+- `--peserta` 2 atau lebih pada meeting nyata dengan beberapa peserta, dan tombol `+` saat ada yang benar-benar bergabung.
 - Pergantian perangkat dan izin yang dicabut di tengah rekaman nyata.
 - Kualitas penghapusan gema dengan orang bicara langsung di ruangan.
 
@@ -71,12 +77,12 @@ Target 99% tidak tercapai.
 - Headset yang memotong hening bisa ikut memotong awal kata. Ini terjadi sebelum audio sampai ke Notulis.
 - Dua peserta yang bicara bersamaan tercampur di satu track; biasanya hanya satu yang tertulis. Sekitar 1 dari 4 ucapan yang rusak berat tidak bertanda.
 - Whisper menambahkan "terima kasih" dan "hai" di mic. Ditandai, tetapi tidak dibuang kalau menempel pada ucapan.
-- Satu orang bisa mendapat lebih dari satu nomor pembicara, dan perkenalan yang ragu tidak dipakai sebagai nama.
+- Tanpa `--peserta`, satu orang bisa mendapat lebih dari satu nomor pembicara. Perkenalan yang ragu juga tidak dipakai sebagai nama.
 
 ## Langkah berikutnya
 
 1. Buat teks acuan 2–3 menit dari panggilan nyata (disimpan di luar repo), lalu ukur WER-nya.
-2. Uji prompt berisi contoh bahasa gaul dan Bali terhadap teks acuan itu.
+2. Uji prompt bahasa gaul dan Bali, dan potongan audio yang lebih pendek, terhadap teks acuan itu.
 3. Setel ulang ambang kalau hasil nyata berbeda dari simulasi.
 4. Rangkuman otomatis lokal (di luar MVP).
 
@@ -96,3 +102,4 @@ Target 99% tidak tercapai.
 | 2026-12-23 | Satu kata yang menempel pada ucapan sah tidak pernah dibuang | Dua kata "kita" yang benar sempat terbuang. |
 | 2026-12-23 | "Terima kasih" selalu diberi `(?)` | Whisper menambahkannya di ujung ucapan asli dengan keyakinan sampai 0,99. |
 | 2026-12-24 | Peringatan mic sunyi setelah 30 detik, bukan 5, untuk mic yang terbukti memotong hening | Jeda nol terpanjang di panggilan nyata 8,6 detik. Mic lain tetap 5 detik. Akibatnya, headset yang benar-benar mati di tengah rekaman baru diperingatkan setelah 30 detik; penunjuk SUNYI di layar tetap langsung muncul. |
+| 2026-12-24 | Peserta yang bergabung ditambah dengan tombol `+`, bukan dideteksi otomatis | Tebakan otomatis memecah satu orang menjadi 4 label. Kalau lupa menekan, `process --peserta` memperbaikinya tanpa merekam ulang. |

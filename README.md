@@ -58,6 +58,14 @@ notulis start --earphone   # sound plays only in your earphones
 
 Press Ctrl+C to stop. Processing starts right away. If you might take your earphones off during the meeting, use the default mode.
 
+If you know how many other people are in the meeting, not counting yourself, add `--peserta`. Otherwise, Notulis guesses, and one person can end up with several labels:
+
+```sh
+notulis start --earphone --peserta 1   # a call with one other person
+```
+
+Press `+` in the Terminal window when someone new joins, or `-` to undo a wrong press. Don't subtract people who leave, and don't add people who rejoin. If you forgot, correct the number afterwards with `notulis process <folder> --peserta 2`. If the number is too low, different people share a label. If it's too high, one person can be split.
+
 ```sh
 notulis process ~/Meetings/2026-12-23_14-00              # process again
 notulis process ~/Meetings/2026-12-23_14-00 --earphone   # with another mode
@@ -71,7 +79,7 @@ Each meeting gets a folder in `~/Meetings`:
 | `transkrip-pembicara.md` | Transcript with speaker labels |
 | `audio.m4a` | Compressed audio: system audio on the left, microphone on the right |
 | `rekaman.caf` | Lossless recording |
-| `rekaman.json` | Mode, start time, gaps, and events |
+| `rekaman.json` | Mode, number of participants, start time, gaps, and events |
 | `kesehatan.txt` | Recording health report |
 
 Notulis never deletes `rekaman.caf`. It prints the location and size so that you can delete it after checking the transcript.

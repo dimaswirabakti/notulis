@@ -70,8 +70,8 @@ final class SumberTiruan: SumberAudio {
     let folder: URL
     init() throws { folder = try folderUji() }
     deinit { try? FileManager.default.removeItem(at: folder) }
-    func sesi(_ s: SumberTiruan) throws -> SesiRekam {
-      try SesiRekam(folder: folder, mode: .speaker, mulai: .init(timeIntervalSince1970: 0), sumber: s, jam: { self.t },
+    func sesi(_ s: SumberTiruan, peserta: Int? = nil) throws -> SesiRekam {
+      try SesiRekam(folder: folder, mode: .speaker, peserta: peserta, mulai: .init(timeIntervalSince1970: 0), sumber: s, jam: { self.t },
         sambung: { if self.berikut.isEmpty { throw Galat("tidak ada mic") }; return self.berikut.removeFirst() },
         cekTap: { _, tarik in self.jumlahCek += 1; self.selamaCek?(); self.didengar = try tarik(); return self.tapHidup }, kabar: { self.kabar.append($0) })
     }
@@ -167,6 +167,27 @@ final class SumberTiruan: SumberAudio {
     let a = try Alat(), s = SumberTiruan(), r = try a.sesi(s)
     try a.jalan(r, s, 1); s.hilang = 4800; try a.jalan(r, s, 1); try r.selesai()
     #expect(abs(try a.catatan.hilang[0].durasi - 0.1) < 1e-6); #expect(a.kabar.contains { $0.contains("melompat") })
+  }
+  @Test func `peserta yang bergabung langsung tercatat di disk`() throws {
+    let a = try Alat(), s = SumberTiruan(), r = try a.sesi(s, peserta: 1)
+    try a.jalan(r, s, 3); try r.ubahPeserta(1)
+    #expect(try a.catatan.peserta == 2)                       // sebelum selesai(), supaya aman kalau program mati
+    #expect(abs(try a.catatan.kejadian[0].detik - 3) < 0.01)
+  }
+  @Test func `jumlah peserta tidak turun di bawah satu`() throws {
+    let a = try Alat(), r = try a.sesi(SumberTiruan(), peserta: 1)
+    try r.ubahPeserta(-1)
+    #expect(try a.catatan.peserta == 1); #expect(a.kabar.isEmpty)
+  }
+  @Test func `tanpa jumlah awal, tombol peserta tidak mengubah tebakan otomatis`() throws {
+    let a = try Alat(), r = try a.sesi(SumberTiruan())
+    try r.ubahPeserta(1)
+    #expect(try a.catatan.peserta == nil)
+  }
+  @Test func `catatan lama tanpa jumlah peserta tetap terbaca`() throws {
+    let f = try folderUji(), u = f.appending(path: "r.json"); defer { try? FileManager.default.removeItem(at: f) }
+    try Data(#"{"hilang":[],"kejadian":[],"mode":"earphone","mulai":"2026-12-23T14:20:15Z","selesaiNormal":true}"#.utf8).write(to: u)
+    #expect(try CatatanRekaman.baca(u).peserta == nil)
   }
   @Test func `program mati mendadak: file dan catatan tetap terbaca`() throws {
     let a = try Alat(), s = SumberTiruan(), r = try a.sesi(s)

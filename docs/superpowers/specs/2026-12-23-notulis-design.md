@@ -97,6 +97,13 @@ Default-nya tanpa earphone karena salah pilih ke arah ini hanya membuang komputa
 
 Deteksi earphone otomatis tidak dibuat: speaker Bluetooth dan headset Bluetooth sulit dibedakan dengan andal.
 
+### Jumlah peserta
+
+- `--peserta N` adalah jumlah orang **berbeda** di audio sistem sepanjang meeting, tidak termasuk pemakai. Tanpa opsi ini jumlahnya ditebak.
+- Saat merekam, `+` menambah satu orang dan `-` membatalkan salah tekan. Yang keluar tidak dikurangi dan yang masuk lagi tidak ditambah. Perubahan langsung ditulis ke `rekaman.json`.
+- `process --peserta N` mengganti jumlah yang tercatat, untuk memperbaiki setelah meeting.
+- Untuk satu peserta, semua suara di track sistem mendapat satu label. Track mic tetap ditebak.
+
 ### Aturan nama pembicara
 
 - Nama diambil hanya dari perkenalan diri yang jelas, seperti "nama saya Budi", "perkenalkan, saya Budi", atau "my name is Budi".

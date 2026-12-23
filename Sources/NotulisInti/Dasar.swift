@@ -37,6 +37,12 @@ public struct Giliran: Codable, Equatable, Sendable {
   public init(_ pembicara: Int, _ mulai: Double, _ akhir: Double) {
     self.pembicara = pembicara; self.mulai = mulai; self.akhir = akhir
   }
+  /// Untuk track yang pasti berisi satu orang: semua label disatukan dan giliran yang bertumpuk digabung.
+  public static func satuOrang(_ g: [Giliran]) -> [Giliran] {
+    g.sorted { $0.mulai < $1.mulai }.reduce(into: []) { h, x in
+      if let t = h.last, x.mulai <= t.akhir { h[h.count - 1].akhir = max(t.akhir, x.akhir) } else { h.append(Giliran(0, x.mulai, x.akhir)) }
+    }
+  }
 }
 
 /// Pembicara unik: track sistem dan mic selalu dianggap orang berbeda.

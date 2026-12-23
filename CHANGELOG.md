@@ -7,6 +7,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan ve
 ### Added
 
 - Laporan kesehatan rekaman disimpan sebagai `kesehatan.txt` di folder meeting.
+- Opsi `--peserta` untuk jumlah orang lain di meeting, tombol `+` dan `-` untuk mengubahnya saat merekam, dan `process --peserta` untuk memperbaikinya sesudahnya.
 
 ### Changed
 

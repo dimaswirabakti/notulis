@@ -30,22 +30,30 @@ struct Process: AsyncParsableCommand {
   static let configuration = CommandConfiguration(abstract: "Memproses rekaman yang pemrosesannya gagal atau terputus.")
   @Argument(help: "Folder meeting, misalnya ~/Meetings/2026-12-23_14-00") var folder: String
   @Flag(help: "Ganti mode rekaman ini.") var mode: PilihanMode?
+  @Option(help: "Jumlah orang lain di meeting, tidak termasuk kamu. Mengganti jumlah yang tercatat saat merekam.") var peserta: Int?
   @Option(help: .hidden) var modelGema = Gema.modelBawaan
   @Flag(help: .hidden) var simpanRincian = false
   @Flag(help: .hidden) var pakaiRincian = false
 
+  func validate() throws { try cekPeserta(peserta) }
+
   func run() async throws {
     let u = URL(filePath: (folder as NSString).expandingTildeInPath, directoryHint: .isDirectory)
     guard FileManager.default.fileExists(atPath: u.appending(path: "rekaman.caf").path) else { throw Galat("Tidak ada rekaman.caf di \(u.path)") }
-    let tersimpan = (try? CatatanRekaman.baca(u.appending(path: "rekaman.json")))?.mode
-    let m = mode?.mode ?? tersimpan ?? .speaker
-    print("Mode: \(m.keterangan)")
+    let tersimpan = try? CatatanRekaman.baca(u.appending(path: "rekaman.json"))
+    let m = mode?.mode ?? tersimpan?.mode ?? .speaker
+    let jumlah = peserta ?? tersimpan?.peserta
+    print("Mode: \(m.keterangan)" + (jumlah.map { " | Peserta: \($0)" } ?? ""))
     let kurang = Model.yangKurang(gema: Model.localvqe.appending(path: modelGema)).filter { m == .speaker || !$0.contains("LocalVQE") }
     guard pakaiRincian || kurang.isEmpty else { throw Galat("Belum terpasang: \(kurang.joined(separator: ", ")). Lihat README bagian pemasangan.") }
     let jaga = ProcessInfo.processInfo.beginActivity(options: [.idleSystemSleepDisabled, .userInitiated], reason: "Memproses rekaman")
     defer { ProcessInfo.processInfo.endActivity(jaga) }
-    try await Pemroses(folder: u, mode: m, modelGema: modelGema, simpanRincian: simpanRincian, pakaiRincian: pakaiRincian).jalankan()
+    try await Pemroses(folder: u, mode: m, peserta: jumlah, modelGema: modelGema, simpanRincian: simpanRincian, pakaiRincian: pakaiRincian).jalankan()
   }
+}
+
+func cekPeserta(_ n: Int?) throws {
+  if let n, !(1...20).contains(n) { throw ValidationError("--peserta harus 1 sampai 20.") }
 }
 
 enum PilihanMode: String, EnumerableFlag {

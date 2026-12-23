@@ -39,12 +39,12 @@ public final class SesiRekam {
   private var micPernahBersuara = false, micMemotongHening = false
   public private(set) var level = Level()
 
-  public init(folder: URL, mode: Mode, mulai: Date, sumber: any SumberAudio, jam: @escaping () -> Double,
+  public init(folder: URL, mode: Mode, peserta: Int? = nil, mulai: Date, sumber: any SumberAudio, jam: @escaping () -> Double,
               sambung: @escaping () throws -> any SumberAudio,
               cekTap: @escaping CekTap, kabar: @escaping (String) -> Void) throws {
     penulis = try PenulisRekaman(folder.appending(path: "rekaman.caf"))
     urlCatatan = folder.appending(path: "rekaman.json")
-    catatan = CatatanRekaman(mulai: mulai, mode: mode)
+    catatan = CatatanRekaman(mulai: mulai, mode: mode, peserta: peserta)
     try catatan.simpan(urlCatatan)
     self.sumber = sumber; self.sambung = sambung; self.jam = jam; self.cekTap = cekTap; self.kabar = kabar
     pengubah = try PengubahLaju.bilaPerlu(sumber.laju)
@@ -55,6 +55,12 @@ public final class SesiRekam {
 
   private func catat(_ isi: String) throws {
     catatan.kejadian.append(.init(detik: detik, isi: isi)); try catatan.simpan(urlCatatan); kabar(isi)
+  }
+  /// Peserta bergabung (+1) atau salah tekan (-1). Tidak berlaku kalau jumlahnya ditebak otomatis.
+  public func ubahPeserta(_ n: Int) throws {
+    guard let lama = catatan.peserta, lama + n >= 1 else { return }
+    catatan.peserta = lama + n
+    try catat("Jumlah peserta sekarang \(lama + n).")
   }
   private func isiHening(_ d: Double, _ alasan: String) throws {
     guard d > 0.02 else { return }

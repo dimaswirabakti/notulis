@@ -148,10 +148,12 @@ public struct CatatanRekaman: Codable, Sendable {
   }
   public var mulai: Date
   public var mode: Mode
+  /// Jumlah orang berbeda di audio sistem sepanjang meeting. nil: ditebak otomatis.
+  public var peserta: Int?
   public var hilang: [Hilang] = []
   public var kejadian: [Kejadian] = []
   public var selesaiNormal = false
-  public init(mulai: Date, mode: Mode) { self.mulai = mulai; self.mode = mode }
+  public init(mulai: Date, mode: Mode, peserta: Int? = nil) { self.mulai = mulai; self.mode = mode; self.peserta = peserta }
 
   public static func baca(_ url: URL) throws -> CatatanRekaman {
     let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601

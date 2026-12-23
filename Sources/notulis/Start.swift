@@ -9,11 +9,14 @@ private let mintaBerhenti = Atomic<Bool>(false)
 struct Start: AsyncParsableCommand {
   static let configuration = CommandConfiguration(abstract: "Merekam meeting, lalu membuat transkrip setelah Ctrl+C.")
   @Flag(help: "Suara meeting hanya terdengar di earphone/headset.") var earphone = false
+  @Option(help: "Jumlah orang lain di meeting, tidak termasuk kamu. Tekan + saat ada yang bergabung. Tanpa ini, jumlahnya ditebak.") var peserta: Int?
+
+  func validate() throws { try cekPeserta(peserta) }
 
   func run() async throws {
     let folder = try await rekam(mode: earphone ? .earphone : .speaker)
     print("\nMemproses rekaman. Kalau terputus, lanjutkan dengan:\n  notulis process \"\(folder.path)\"\n")
-    var p = Process(); p.folder = folder.path; p.mode = nil; p.modelGema = Gema.modelBawaan; p.simpanRincian = false; p.pakaiRincian = false
+    var p = Process(); p.folder = folder.path; p.mode = nil; p.peserta = nil; p.modelGema = Gema.modelBawaan; p.simpanRincian = false; p.pakaiRincian = false
     try await p.run()
   }
 
@@ -51,7 +54,7 @@ struct Start: AsyncParsableCommand {
     let interaktif = isatty(1) == 1
     _ = p.ambil()   // buang audio dari masa pengecekan
     var sesi: SesiRekam!
-    sesi = try SesiRekam(folder: folder, mode: mode, mulai: mulai, sumber: p, jam: { Date().timeIntervalSince1970 },
+    sesi = try SesiRekam(folder: folder, mode: mode, peserta: peserta, mulai: mulai, sumber: p, jam: { Date().timeIntervalSince1970 },
       sambung: { try Penangkap(tanpaMic: tanpaMic) },
       cekTap: { laju, tarik in try tanpaMic || Nada.tapHidup(laju: laju, ambil: tarik) },
       kabar: { isi in print("\(interaktif ? "\r\u{1B}[K" : "")[\(waktu(sesi?.detik ?? 0))] \(isi)" + (isi.contains("PERINGATAN") && interaktif ? "\u{07}" : "")) })
@@ -60,13 +63,21 @@ struct Start: AsyncParsableCommand {
     print("Mode: \(mode.keterangan)")
     print("Mic: \(p.namaMic) | Output: \(Perangkat.nama(Perangkat.output))")
     print("Merekam ke \(folder.path)")
-    print("Tekan Ctrl+C untuk berhenti dan membuat transkrip.\n")
+    print("Tekan Ctrl+C untuk berhenti dan membuat transkrip.")
+    // Tombol hanya dibaca kalau jumlah peserta diisi; tanpa itu tidak ada yang diubah di Terminal.
+    let tombol = peserta == nil ? nil : Tombol()
+    defer { tombol?.kembalikan() }
+    if let n = peserta { print("Peserta: \(n)." + (tombol == nil ? "" : " Tekan + kalau ada orang baru bergabung, - kalau salah tekan. Yang keluar tidak perlu dikurangi.")) }
+    print("")
 
     var output = Perangkat.output, putaran = 0
     do {
       while !mintaBerhenti.load(ordering: .relaxed) {
         try await Task.sleep(for: .milliseconds(200)); putaran += 1
         try sesi.langkah()
+        for c in tombol?.baca() ?? [] {
+          if c == "+" || c == "=" { try sesi.ubahPeserta(1) } else if c == "-" { try sesi.ubahPeserta(-1) }
+        }
         if interaktif { tampilkan(sesi) }
         if putaran % 5 == 0 {
           let o = Perangkat.output

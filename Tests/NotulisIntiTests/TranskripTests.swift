@@ -159,3 +159,10 @@ func rata(_ n: Double, _ rms: Float) -> Selubung { Selubung(rms: Array(repeating
     #expect((16_000 * 20...16_000 * 21).contains(Pemotong.potong(x)[0].upperBound))
   }
 }
+
+@Suite struct `Satu peserta` {
+  @Test func `label yang terpecah disatukan dan giliran bertumpuk digabung`() {
+    let g = Giliran.satuOrang([Giliran(3, 5, 6), Giliran(1, 0, 2), Giliran(2, 1, 4), Giliran(1, 1.5, 3)])
+    #expect(g == [Giliran(0, 0, 4), Giliran(0, 5, 6)])
+  }
+}
